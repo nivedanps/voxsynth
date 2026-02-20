@@ -40,7 +40,7 @@ export default function Home() {
           setIsSpeaking(false);
           clearInterval(interval);
         }
-      }, 100);
+      }, 50);
     }
     return () => clearInterval(interval);
   }, [isSpeaking, synth]);
@@ -55,9 +55,8 @@ export default function Home() {
       return;
     }
 
-    if (synth.speaking) {
-      synth.cancel();
-    }
+    // Stop current speech before starting new one
+    synth.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     if (selectedVoice) {
@@ -67,11 +66,21 @@ export default function Home() {
     utterance.pitch = pitch;
     utterance.volume = volume;
 
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
+    utterance.onstart = () => {
+      setIsSpeaking(true);
+    };
+    utterance.onend = () => {
+      setIsSpeaking(false);
+    };
+    utterance.onerror = (event) => {
+      console.error("SpeechSynthesisUtterance error", event);
+      setIsSpeaking(false);
+    };
 
     synth.speak(utterance);
+    
+    // Fallback for browsers where onstart might be delayed
+    setIsSpeaking(true);
   };
 
   const handleStop = () => {
